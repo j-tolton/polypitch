@@ -8,6 +8,7 @@ constexpr double RIDGE_STRONG=.25;
 constexpr int ANY_NOTE=-1;
 struct Ridge {
  double m=0,w=0,core=0,centre=0,tint=0,prev=0,prev2=0;
+ double sure=0; // 0 to 1: how sure this is the note being played, so it can be drawn boldly. See markSure.
  double peak=0; // Strength of a spectral peak at this pitch, when asked for: see markPeaks.
  int age=0,from=-1;
  bool hasPrev=false,hasPrev2=false,inTune=false;
@@ -17,6 +18,9 @@ double inTuneAmount(double cents);
 double ridgeAlpha(const Ridge&);
 // Offset is in semitones: how far the reference pitch is from A=440.
 void tintRidges(std::vector<Ridge>& rs,const std::vector<Ridge>* prev,int targets,double offset=0);
+// Sets each ridge's sure from how long it has lasted, how strong it is, whether it leads its
+// frame and whether it's only an overtone of a stronger ridge. It eases, so it doesn't flicker.
+void markSure(std::vector<Ridge>& rs,const std::vector<Ridge>* prev);
 // Turns each frame of the engine's lanes into ridges linked to the frame before.
 class Tracker {
 public:

@@ -8,8 +8,9 @@ namespace
     constexpr double tileMs = 500.0, tileSpillPx = 24.0;
     constexpr double spanMin = 6.0, spanMax = 60.0, viewMin = 24.0, viewMax = 108.0;
     constexpr double secondsMin = 2.0, secondsMax = 60.0;
-    constexpr double dotRadius = 7.0, dotSpacing = 1.2;
-    constexpr int tintLevels = 12;
+    constexpr double dotRadius = 7.0, dotSpacing = 1.2, sureRadius = 5.0, sureBoost = 0.6;
+    constexpr int tintLevels = 12, sureLevels = 4;
+    double radiusFor(int sureLevel) { return dotRadius + sureRadius * sureLevel / sureLevels; }
     constexpr double laneMin = 26.0, laneStep = 0.1;
     constexpr int followAge = 8;
     constexpr double followCore = 0.6, followTauMs = 250.0, ridgeReach = 0.45;
@@ -59,20 +60,30 @@ namespace
 
 TraceView::TraceView(PolyPitchAudioProcessor& p) : processor(p)
 {
-    // A soft dot with a wide glow and a bright centre, sampled by squared distance.
+    // A soft dot with a wide glow and a bright centre, sampled by squared distance. A note the
+    // tracker is sure of gets a broader core and glow, so it reads as a firm band. Dots overlap
+    // along the line, so light adds up in proportion to their width: a wider dot is fainter to
+    // match, keeping the band's centre as bright as before and its green clear rather than white.
     static constexpr int stops = 12;
-    const auto shapeAt = [](double d)
+    for (int sureLevel = 0; sureLevel <= sureLevels; ++sureLevel)
     {
-        return 0.42 * std::exp(-d * d / (2.0 * 2.4 * 2.4)) + 0.58 * std::exp(-d * d / (2.0 * 0.9 * 0.9));
-    };
-    for (size_t i = 0; i < dotShape.size(); ++i)
-    {
-        const double d = std::sqrt((double) i / (double) (dotShape.size() - 1)) * dotRadius;
-        const double position = d / dotRadius * stops;
-        const int stop = juce::jmin(stops - 1, (int) position);
-        const double a0 = shapeAt((double) stop / stops * dotRadius);
-        const double a1 = stop + 1 == stops ? 0.0 : shapeAt((double) (stop + 1) / stops * dotRadius);
-        dotShape[i] = (float) (a0 + (a1 - a0) * (position - stop));
+        const double sure = (double) sureLevel / sureLevels, radius = radiusFor(sureLevel);
+        const double coreSigma = 0.9 + 1.6 * sure, glowSigma = 2.4 + 2.2 * sure;
+        const auto shapeAt = [&](double d)
+        {
+            return 0.42 * 2.4 / glowSigma * std::exp(-d * d / (2.0 * glowSigma * glowSigma))
+                 + 0.58 * 0.9 / coreSigma * std::exp(-d * d / (2.0 * coreSigma * coreSigma));
+        };
+        auto& shape = dotShapes[(size_t) sureLevel];
+        for (size_t i = 0; i < shape.size(); ++i)
+        {
+            const double d = std::sqrt((double) i / (double) (shape.size() - 1)) * radius;
+            const double position = d / radius * stops;
+            const int stop = juce::jmin(stops - 1, (int) position);
+            const double a0 = shapeAt((double) stop / stops * radius);
+            const double a1 = stop + 1 == stops ? 0.0 : shapeAt((double) (stop + 1) / stops * radius);
+            shape[i] = (float) (a0 + (a1 - a0) * (position - stop));
+        }
     }
 
     // Background evidence is the lane field itself, in neutral: room noise stays a faint
@@ -596,11 +607,14 @@ void TraceView::paintGrid(juce::Graphics& g) const
     }
 }
 
-void TraceView::paintDot(Tile& tile, double x, double midi, double alpha, int level, float scale)
+void TraceView::paintDot(Tile& tile, double x, double midi, double alpha, int level, int sureLevel, float scale)
 {
     const auto& tint = tints[(size_t) level];
-    const float strength = (float) juce::jmin(1.0, alpha) * tint.gain;
-    const double cx = x * scale, cy = tileY(midi) * scale, radius = dotRadius * scale;
+    const auto& dotShape = dotShapes[(size_t) sureLevel];
+    // A note that is sure but out of tune is still drawn firmly: its colour says how far, not how certain.
+    const float gain = juce::jmax(tint.gain, 0.46f + 0.3f * (float) sureLevel / sureLevels);
+    const float strength = (float) juce::jmin(1.0, alpha) * gain;
+    const double cx = x * scale, cy = tileY(midi) * scale, radius = radiusFor(sureLevel) * scale;
     const int height = tile.image.getHeight();
     const int x0 = juce::jmax(0, (int) std::floor(cx - radius)), x1 = juce::jmin(tile.width - 1, (int) std::ceil(cx + radius));
     const int y0 = juce::jmax(0, (int) std::floor(cy - radius)), y1 = juce::jmin(height - 1, (int) std::ceil(cy + radius));
@@ -705,20 +719,21 @@ void TraceView::paintFrame(Tile& tile, const TraceFrame& frame, const TraceFrame
             continue;
         // Position shows the real pitch, wobble and all. Colour follows the note's centre, so
         // vibrato around an in-tune pitch stays green.
-        const double alpha = polypitch::ridgeAlpha(r);
+        const int sureLevel = juce::jlimit(0, sureLevels, (int) std::round(r.sure * sureLevels));
+        const double alpha = polypitch::ridgeAlpha(r) * (1.0 + sureBoost * sureLevel / sureLevels);
         const int level = juce::jlimit(0, tintLevels, (int) std::round(r.tint * tintLevels));
         if (! r.hasPrev)
         {
             // A ridge with no past: noise stays one faint dot, while a note's onset fills its frame.
             if (r.core < polypitch::RIDGE_STRONG)
             {
-                paintDot(tile, x1, r.m, alpha, level, scale);
+                paintDot(tile, x1, r.m, alpha, level, sureLevel, scale);
                 continue;
             }
             const double width = juce::jmin(frameDx, 6.0);
             const int n = juce::jmax(1, (int) std::ceil(width / dotSpacing));
             for (int k = 0; k < n; ++k)
-                paintDot(tile, x1 - width * (k + 0.5) / n, r.m, alpha * juce::jmin(1.0, width / n / dotSpacing), level, scale);
+                paintDot(tile, x1 - width * (k + 0.5) / n, r.m, alpha * juce::jmin(1.0, width / n / dotSpacing), level, sureLevel, scale);
             continue;
         }
 
@@ -731,7 +746,7 @@ void TraceView::paintFrame(Tile& tile, const TraceFrame& frame, const TraceFrame
         for (int k = 0; k < n; ++k)
         {
             const double u = (k + 0.5) / n, v = 1.0 - u;
-            paintDot(tile, v * v * sx + 2 * v * u * x0 + u * u * ex, v * v * sm + 2 * v * u * r.prev + u * u * em, each, level, scale);
+            paintDot(tile, v * v * sx + 2 * v * u * x0 + u * u * ex, v * v * sm + 2 * v * u * r.prev + u * u * em, each, level, sureLevel, scale);
         }
     }
 }
