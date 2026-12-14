@@ -101,7 +101,7 @@ private:
     void appendFrames(Tile&, double pixelsPerMs, float scale);
     void paintFrame(Tile&, const TraceFrame&, const TraceFrame*, double pixelsPerMs, float scale);
     void paintField(Tile&, const TraceFrame&, double x1, double frameDx, float scale);
-    void paintDot(Tile&, double x, double midi, double alpha, int level, float scale);
+    void paintDot(Tile&, double x, double midi, double alpha, int level, int sureLevel, float scale);
     void publish(Tile&);
 
     PolyPitchAudioProcessor& processor;
@@ -133,7 +133,8 @@ private:
     int tileCssHeight = 0;
     juce::String tileKey;
     juce::uint32 tileGeneration = 0;
-    std::array<float, 1024> dotShape {};
+    // One dot shape per sure level: a note the tracker is sure of is drawn as a broader band.
+    std::array<std::array<float, 1024>, 5> dotShapes {};
     std::array<float, 256> fieldShape {};
     std::array<Tint, 13> tints {};
 

@@ -299,7 +299,7 @@ RefineStats refineTrace(std::vector<std::vector<Ridge>>& frames,double fps,int t
   }
  }
  if(candidates&&(int)candidates->size()==frameCount)addFaintVoices(out,*candidates,fps,overall,stats);
- for(int k=0;k<frameCount;k++)tintRidges(out[k],k>0?&out[k-1]:nullptr,targets);
+ for(int k=0;k<frameCount;k++){tintRidges(out[k],k>0?&out[k-1]:nullptr,targets);markSure(out[k],k>0?&out[k-1]:nullptr);}
  frames.swap(out);
  for(const Group& g:groups)if(g.keep)stats.kept++;
  return stats;

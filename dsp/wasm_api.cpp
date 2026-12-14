@@ -13,8 +13,8 @@ extern "C" {
 EMSCRIPTEN_KEEPALIVE int pp_init(int sr,int n,int hop){polypitch::Config c;c.sampleRate=sr;c.fftSize=n;c.hop=hop;e=std::make_unique<polypitch::Engine>(c);in.resize(n);tracker.reset();return n;}
 EMSCRIPTEN_KEEPALIVE float* pp_input(){return in.data();}
 EMSCRIPTEN_KEEPALIVE void pp_analyse(){if(e)e->analyse(in.data(),in.size());}
-// Links this frame's lanes into ridges. Each gives: m, core, centre, tint, alpha, prev, prev2, age, from, inTune. No prev is NaN.
-EMSCRIPTEN_KEEPALIVE int pp_track(int canBridge,int targets){if(!e)return 0;const auto& rs=tracker.track(e->laneEvidence(),e->lanePitch(),e->laneCount(),canBridge!=0,targets);const double none=std::numeric_limits<double>::quiet_NaN();ridgeOut.clear();for(const auto& r:rs)ridgeOut.insert(ridgeOut.end(),{r.m,r.core,r.centre,r.tint,polypitch::ridgeAlpha(r),r.hasPrev?r.prev:none,r.hasPrev2?r.prev2:none,(double)r.age,(double)r.from,r.inTune?1.0:0.0});return (int)rs.size();}
+// Links this frame's lanes into ridges. Each gives: m, core, centre, tint, alpha, prev, prev2, age, from, inTune, sure. No prev is NaN.
+EMSCRIPTEN_KEEPALIVE int pp_track(int canBridge,int targets){if(!e)return 0;const auto& rs=tracker.track(e->laneEvidence(),e->lanePitch(),e->laneCount(),canBridge!=0,targets);const double none=std::numeric_limits<double>::quiet_NaN();ridgeOut.clear();for(const auto& r:rs)ridgeOut.insert(ridgeOut.end(),{r.m,r.core,r.centre,r.tint,polypitch::ridgeAlpha(r),r.hasPrev?r.prev:none,r.hasPrev2?r.prev2:none,(double)r.age,(double)r.from,r.inTune?1.0:0.0,r.sure});return (int)rs.size();}
 EMSCRIPTEN_KEEPALIVE const double* pp_ridges(){return ridgeOut.data();}
 EMSCRIPTEN_KEEPALIVE double* pp_retint_records(int count){retintRecords.resize((size_t)count*RETINT_FIELDS);return retintRecords.data();}
 EMSCRIPTEN_KEEPALIVE void pp_retint(int prevCount,int count,int targets){auto prev=readRetint(0,prevCount);auto cur=readRetint(prevCount,count);polypitch::tintRidges(cur,prevCount?&prev:nullptr,targets);for(int i=0;i<count;i++){double* q=&retintRecords[(prevCount+i)*RETINT_FIELDS];q[3]=cur[i].tint;q[4]=cur[i].inTune?1:0;}}

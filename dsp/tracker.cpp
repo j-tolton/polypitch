@@ -34,6 +34,31 @@ void tintRidges(std::vector<Ridge>& rs,const std::vector<Ridge>* prev,int target
   r.tint=from+(goal-from)*TINT_EASE;
  }
 }
+namespace {
+double rampBetween(double x,double a,double b){const double t=std::clamp((x-a)/(b-a),0.0,1.0);return t*t*(3-2*t);}
+constexpr double SURE_AGE_FROM=4,SURE_AGE_TO=14,SURE_RISE=.25,SURE_FALL=.5,OVERTONE_REACH=.35,OVERTONE_KEEP=.25;
+// Overtones 2 to 6 of a note, in semitones above it.
+constexpr double OVERTONES[5]={12,19.02,24,27.86,31.02};
+}
+void markSure(std::vector<Ridge>& rs,const std::vector<Ridge>* prev){
+ double top=0;for(const Ridge& r:rs)top=std::max(top,r.core);
+ for(Ridge& r:rs){
+  double goal=0;
+  if(top>0){
+   // Held, strong and among the loudest in the frame. Leading is relative, so every note of a chord can qualify.
+   goal=rampBetween(r.age,SURE_AGE_FROM,SURE_AGE_TO)*rampBetween(r.core,.3,.7)*rampBetween(r.core/top,.45,.8);
+   // An overtone of a ridge at least nearly as strong is real sound, but not the note being played.
+   for(const Ridge& o:rs){
+    if(&o==&r||o.core<r.core*.8)continue;
+    bool overtone=false;for(double h:OVERTONES)if(std::fabs(r.m-o.m-h)<OVERTONE_REACH)overtone=true;
+    if(overtone){goal*=OVERTONE_KEEP;break;}
+   }
+  }
+  const Ridge* before=r.from>=0&&prev&&r.from<(int)prev->size()?&(*prev)[r.from]:nullptr;
+  const double from=before?before->sure:0;
+  r.sure=from+(goal-from)*(goal>from?SURE_RISE:SURE_FALL);
+ }
+}
 void Tracker::adoptTints(const std::vector<Ridge>& latest){for(size_t i=0;i<last.size()&&i<latest.size();i++){last[i].tint=latest[i].tint;last[i].inTune=latest[i].inTune;}}
 void Tracker::reset(){last.clear();lastTrails.clear();}
 void Tracker::makeVotes(const float* field,const float* measured,int laneCount){
@@ -83,7 +108,7 @@ void Tracker::linkRidges(bool canBridge){
 }
 const std::vector<Ridge>& Tracker::track(const float* field,const float* measured,int laneCount,bool canBridge,int targets,double offset){
  makeVotes(field,measured,laneCount);findRidges();linkRidges(canBridge);
- tintRidges(next,&last,targets,offset);
+ tintRidges(next,&last,targets,offset);markSure(next,&last);
  last.swap(next);lastTrails.swap(nextTrails);
  return last;
 }

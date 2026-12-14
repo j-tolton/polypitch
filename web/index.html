@@ -122,7 +122,7 @@ header{gap:6px;padding-inline:8px}.brand,.spacer{display:none}header>*{flex:none
 (async()=>{'use strict';
 const $=s=>document.querySelector(s),debugBox=$('#debugBox'),debugExport=$('#debugExport'),pcmExport=$('#pcmExport'),cv=$('#plot'),ctx=cv.getContext('2d'),stage=$('#stage'),start=$('#start'),playBtn=$('#play'),hist=$('#hist'),histv=$('#histv'),view=$('#view'),follow=$('#follow'),input=$('#input'),openBtn=$('#openRecording'),recFile=$('#recFile'),status=$('#status'),readout=$('#readout'),hint=$('#hint'),keyBtn=$('#keyBtn'),keyLabel=$('#keyLabel'),keyPanel=$('#keyPanel'),settingsBtn=$('#settingsBtn'),settingsPanel=$('#settingsPanel'),diag=$('#diag');
 let M;try{M=await createPolyPitch();if(typeof M._pp_lane_count!=='function'||typeof M._pp_lane_midi!=='function'||typeof M._pp_lane_evidence!=='function'||typeof M._pp_lane_pitch!=='function'||typeof M._pp_input_rms!=='function'||typeof M._pp_debug_top_hz!=='function'||typeof M._pp_track!=='function')throw new Error('WASM/UI mismatch');status.textContent='';start.disabled=false}catch(e){console.error(e);status.textContent='Could not load the audio engine';return}
-const FFT=8192,HOP=1024,RIDGE_REACH=.45,RIDGE_STRONG=.25,DOT_SPACING=1.2,DOT_ALPHA=.34,DOT_RADIUS=7,TINT_LEVELS=12,AGE_FULL=5,HISTORY_MS=300000,SPAN_MIN=6,SPAN_MAX=60,START_SPAN=30,START_CENTRE=57,FOLLOW_AGE=8,FOLLOW_CORE=.6,FOLLOW_TAU_MS=250,LANE_MIN=26,LANE_STEP=.10,OFF_PITCH_RGB=[112,142,168],IN_TUNE_RGB=[66,255,118],OFF_PITCH_GAIN=.46,ring=new Float32Array(FFT),VERSION='6.10';
+const FFT=8192,HOP=1024,RIDGE_REACH=.45,RIDGE_STRONG=.25,DOT_SPACING=1.2,DOT_ALPHA=.34,DOT_RADIUS=7,TINT_LEVELS=12,SURE_LEVELS=4,SURE_RADIUS=5,SURE_BOOST=.6,AGE_FULL=5,HISTORY_MS=300000,SPAN_MIN=6,SPAN_MAX=60,START_SPAN=30,START_CENTRE=57,FOLLOW_AGE=8,FOLLOW_CORE=.6,FOLLOW_TAU_MS=250,LANE_MIN=26,LANE_STEP=.10,OFF_PITCH_RGB=[112,142,168],IN_TUNE_RGB=[66,255,118],OFF_PITCH_GAIN=.46,ring=new Float32Array(FFT),VERSION='6.10';
 const SHARPS=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'],FLATS=['C','D♭','D','E♭','E','F','G♭','G','A♭','A','B♭','B'],COMMON_ROOTS=['C','D♭','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
 // rel is the distance to the relative major, which decides whether a key is spelled with flats.
 const SCALES=[
@@ -231,8 +231,8 @@ function trackFrame(canBridge){
  // Line tracking and colour live in the shared C++ core, along with the plugin's.
  const n=M._pp_track(canBridge?1:0,targetBits),p=M._pp_ridges()>>3,h=M.HEAPF64,out=[];
  for(let i=0;i<n;i++){
-  const q=p+i*10;
-  out.push({m:h[q],core:h[q+1],centre:h[q+2],tint:h[q+3],alpha:h[q+4],prev:Number.isNaN(h[q+5])?null:h[q+5],prev2:Number.isNaN(h[q+6])?null:h[q+6],age:h[q+7],from:h[q+8],inTune:h[q+9]!==0});
+  const q=p+i*11;
+  out.push({m:h[q],core:h[q+1],centre:h[q+2],tint:h[q+3],alpha:h[q+4],prev:Number.isNaN(h[q+5])?null:h[q+5],prev2:Number.isNaN(h[q+6])?null:h[q+6],age:h[q+7],from:h[q+8],inTune:h[q+9]!==0,sure:h[q+10]});
  }
  return out;
 }
@@ -295,15 +295,21 @@ function analyse(sampleIndex){
  if(performance.now()-perfLastUi>500){perfLastUi=performance.now();debugBox.textContent=`frame ${diag.frame}  PCM ${diag.pcmTotal}  blocks ${diag.workletBlocks}\nwin RMS ${diag.windowRms.toFixed(5)}  ZC ${diag.windowZc}  C++ RMS ${diag.rms.toFixed(5)}  centroid ${diag.centroid.toFixed(0)} Hz\nbg ${diag.bg.toFixed(1)} dB  residual ${diag.residual.toFixed(1)} dB  noise ${diag.noise.toFixed(1)}\nbest ${name(diag.bestMidi)} ${(diag.bestMidi-Math.round(diag.bestMidi))*100>=0?'+':''}${((diag.bestMidi-Math.round(diag.bestMidi))*100).toFixed(0)}c  ev ${diag.bestEvidence.toFixed(3)}  peaks ${diag.peakCount}\nFFT ${diag.top.slice(0,4).map(x=>x[0].toFixed(0)+'Hz/'+x[1].toFixed(0)).join('  ')}\npeaks ${diag.rawPeaks.slice(0,4).map(x=>name(x[0])+'/'+x[1].toFixed(2)).join('  ')}\nperf DSP ${diag.analysisMs.toFixed(1)}ms draw ${diag.drawMs.toFixed(1)}ms total ${diag.totalMs.toFixed(1)}ms lag ${diag.audioLagMs.toFixed(0)}ms\nframes ${diag.retainedFrames} visible ${diag.visibleFrames} rendered ${diag.renderedFrames}`;}
 }
 const dotSprites=new Map();
-function dotSprite(level){
+function dotRadius(sureLevel){return DOT_RADIUS+SURE_RADIUS*sureLevel/SURE_LEVELS}
+function dotSprite(level,sureLevel=0){
  // A soft dot with a wide glow and a bright centre. Colour only says how close to a
  // target: quiet blue-grey when far, vivid green when close. Sharp or flat is shown by position.
- const key=`${dpr}|${level}`;let s=dotSprites.get(key);if(s)return s;
- const t=level/TINT_LEVELS,size=Math.ceil(DOT_RADIUS*2*dpr),half=size/2,gain=OFF_PITCH_GAIN+(1-OFF_PITCH_GAIN)*t,[r,gr,b]=OFF_PITCH_RGB.map((c,i)=>Math.round(c+(IN_TUNE_RGB[i]-c)*t));
+ // A note the tracker is sure of is drawn as a broad band, like a firm pen stroke, so it stands out from the fainter evidence around it.
+ const key=`${dpr}|${level}|${sureLevel}`;let s=dotSprites.get(key);if(s)return s;
+ const sure=sureLevel/SURE_LEVELS,radius=dotRadius(sureLevel),coreSigma=.9+1.6*sure,glowSigma=2.4+2.2*sure;
+ // Dots overlap along the line, so the light adds up in proportion to their width. A wider dot is
+ // fainter to match, keeping the band's centre as bright as before and its green clear rather than white.
+ // A note that is sure but out of tune is still drawn firmly: its colour says how far, not how certain.
+ const t=level/TINT_LEVELS,size=Math.ceil(radius*2*dpr),half=size/2,gain=Math.max(OFF_PITCH_GAIN+(1-OFF_PITCH_GAIN)*t,OFF_PITCH_GAIN+.3*sure),[r,gr,b]=OFF_PITCH_RGB.map((c,i)=>Math.round(c+(IN_TUNE_RGB[i]-c)*t));
  s=document.createElement('canvas');s.width=s.height=size;
  const g=s.getContext('2d'),grad=g.createRadialGradient(half,half,0,half,half,half);
  for(let i=0;i<=12;i++){
-  const d=i/12*DOT_RADIUS,a=.42*Math.exp(-d*d/(2*2.4*2.4))+.58*Math.exp(-d*d/(2*.9*.9)),edge=i===12?0:a*gain;
+  const d=i/12*radius,a=.42*2.4/glowSigma*Math.exp(-d*d/(2*glowSigma*glowSigma))+.58*.9/coreSigma*Math.exp(-d*d/(2*coreSigma*coreSigma)),edge=i===12?0:a*gain;
   grad.addColorStop(i/12,`rgba(${r},${gr},${b},${edge.toFixed(3)})`);
  }
  g.fillStyle=grad;g.fillRect(0,0,size,size);dotSprites.set(key,s);return s;
@@ -325,8 +331,8 @@ function paintField(g,run,x0,x1){
  const top=tileY(LANE_MIN+last*LANE_STEP),bottom=tileY(LANE_MIN+first*LANE_STEP);
  g.drawImage(fieldCv,x0,top,Math.max(1,x1-x0),bottom-top);
 }
-function paintDot(g,x,m,alpha,level){
- g.globalAlpha=Math.min(1,alpha);g.drawImage(dotSprite(level),x-DOT_RADIUS,tileY(m)-DOT_RADIUS,DOT_RADIUS*2,DOT_RADIUS*2);
+function paintDot(g,x,m,alpha,level,sureLevel=0){
+ const r=dotRadius(sureLevel);g.globalAlpha=Math.min(1,alpha);g.drawImage(dotSprite(level,sureLevel),x-r,tileY(m)-r,r*2,r*2);
 }
 function paintFrame(g,fr,prev,x1,x0){
  g.globalCompositeOperation='lighter';
@@ -338,12 +344,12 @@ function paintFrame(g,fr,prev,x1,x0){
   if(r.m<tileLo-.5||r.m>tileHi+.5||!heard(r))continue;
   // Position shows the real pitch, wobble and all. Colour follows the note's centre, so
   // vibrato around an in-tune pitch stays green.
-  const alpha=r.alpha,level=Math.round(r.tint*TINT_LEVELS);
+  const sureLevel=Math.round((r.sure||0)*SURE_LEVELS),alpha=r.alpha*(1+SURE_BOOST*sureLevel/SURE_LEVELS),level=Math.round(r.tint*TINT_LEVELS);
   if(r.prev==null){
    // A ridge with no past: noise stays one faint dot, while a note's onset fills its frame.
-   if(r.core<RIDGE_STRONG){paintDot(g,x1,r.m,alpha,level);continue}
+   if(r.core<RIDGE_STRONG){paintDot(g,x1,r.m,alpha,level,sureLevel);continue}
    const width=Math.min(frameDx,6),n=Math.max(1,Math.ceil(width/DOT_SPACING));
-   for(let k=0;k<n;k++)paintDot(g,x1-width*(k+.5)/n,r.m,alpha*Math.min(1,width/n/DOT_SPACING+.0),level);
+   for(let k=0;k<n;k++)paintDot(g,x1-width*(k+.5)/n,r.m,alpha*Math.min(1,width/n/DOT_SPACING+.0),level,sureLevel);
    continue;
   }
   // A curve through the midpoints between frames has no corners, and needs no future frames.
@@ -351,7 +357,7 @@ function paintFrame(g,fr,prev,x1,x0){
   const len=Math.hypot(x0-sx,tileY(r.prev)-tileY(sm))+Math.hypot(ex-x0,tileY(em)-tileY(r.prev)),n=Math.max(1,Math.ceil(len/DOT_SPACING)),each=alpha*Math.min(1,len/n/DOT_SPACING);
   for(let k=0;k<n;k++){
    const u=(k+.5)/n,v=1-u;
-   paintDot(g,v*v*sx+2*v*u*x0+u*u*ex,v*v*sm+2*v*u*r.prev+u*u*em,each,level);
+   paintDot(g,v*v*sx+2*v*u*x0+u*u*ex,v*v*sm+2*v*u*r.prev+u*u*em,each,level,sureLevel);
   }
  }
  g.globalAlpha=1;
