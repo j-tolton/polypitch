@@ -11,6 +11,27 @@ double targetCents(double m,int targets){
  for(int k=n-2;k<=n+2;k++)if(targets>>((k%12+12)%12)&1)best=std::min(best,std::fabs(m-k));
  return best*100;
 }
+int MelodyDirection::follow(const std::vector<Ridge>& rs,int targets){
+ // Ready before a note is old enough to turn green, see TINT_AGE. A leap says nothing about which
+ // way a scale is going, and a pause starts a new phrase, so after either both forms count.
+ constexpr int SETTLED_AGE=3,QUIET_FRAMES=45;constexpr double MELODY_CORE=.35,NEW_NOTE=.7,LEAP=7;
+ frame++;
+ const Ridge* top=nullptr;for(const Ridge& r:rs)if(r.core>=MELODY_CORE&&(!top||r.core>top->core))top=&r;
+ if(!top){if(++quiet>=QUIET_FRAMES){hasNote=false;direction=0;}}
+ // While a new note settles, wait for it, or an overtone left over from the last one would stand in.
+ else if(quiet=0;top->age>=SETTLED_AGE){
+  const int birth=frame-top->age;const double move=top->centre-note;
+  if(!hasNote){hasNote=true;direction=0;note=top->centre;noteBirth=birth;}
+  // Something older than the current note is an earlier string still ringing.
+  else if(birth>=noteBirth){
+   if(std::fabs(move)>NEW_NOTE){direction=std::fabs(move)>LEAP?0:move>0?1:-1;note=top->centre;}
+   noteBirth=birth;
+  }
+ }
+ if(targets==ANY_NOTE)return targets;
+ const int all=targets&0xfff,downOnly=targets>>12&0xfff,upOnly=(downOnly<<1|downOnly>>11)&0xfff;
+ return direction>0?all&~downOnly:direction<0?all&~upOnly:all;
+}
 double inTuneAmount(double cents){
  // Colour starts at 15 cents, is obvious by about 9, strong at 5 and full by 3.
  static constexpr double stops[4][2]={{3,1},{5,.82},{9,.5},{15,0}};
@@ -60,7 +81,7 @@ void markSure(std::vector<Ridge>& rs,const std::vector<Ridge>* prev){
  }
 }
 void Tracker::adoptTints(const std::vector<Ridge>& latest){for(size_t i=0;i<last.size()&&i<latest.size();i++){last[i].tint=latest[i].tint;last[i].inTune=latest[i].inTune;}}
-void Tracker::reset(){last.clear();lastTrails.clear();}
+void Tracker::reset(){last.clear();lastTrails.clear();melody.reset();}
 void Tracker::makeVotes(const float* field,const float* measured,int laneCount){
  // Sample lanes in proportion to their weight; each keeps what that lane measured.
  weights.resize(laneCount);votes.clear();double total=0;
@@ -108,7 +129,8 @@ void Tracker::linkRidges(bool canBridge){
 }
 const std::vector<Ridge>& Tracker::track(const float* field,const float* measured,int laneCount,bool canBridge,int targets,double offset){
  makeVotes(field,measured,laneCount);findRidges();linkRidges(canBridge);
- tintRidges(next,&last,targets,offset);markSure(next,&last);
+ if(!canBridge)melody.reset();
+ tintRidges(next,&last,melody.follow(next,targets),offset);markSure(next,&last);
  last.swap(next);lastTrails.swap(nextTrails);
  return last;
 }

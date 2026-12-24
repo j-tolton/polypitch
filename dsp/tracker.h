@@ -6,12 +6,26 @@ constexpr int RIDGE_FRAMES_CENTRE=16,RIDGE_AGE_FULL=5;
 constexpr double RIDGE_STRONG=.25;
 // Target notes as a bitmask of pitch classes, C is bit 0. ANY_NOTE makes every note a target.
 constexpr int ANY_NOTE=-1;
+// A scale can change with direction, as the melodic minor does. Bits 0 to 11 are then every note it
+// uses either way, and bits 12 to 23 mark those used only coming down: going up, each is a semitone higher.
+constexpr int targetsFor(int allNotes,int downOnly){return allNotes|downOnly<<12;}
 struct Ridge {
  double m=0,w=0,core=0,centre=0,tint=0,prev=0,prev2=0;
  double sure=0; // 0 to 1: how sure this is the note being played, so it can be drawn boldly. See markSure.
  double peak=0; // Strength of a spectral peak at this pitch, when asked for: see markPeaks.
  int age=0,from=-1;
  bool hasPrev=false,hasPrev2=false,inTune=false;
+};
+// Follows which way the melody is moving, to choose the targets for each frame.
+class MelodyDirection {
+public:
+ // Call once for every frame, in order. Gives the plain targets that count in this frame.
+ int follow(const std::vector<Ridge>& rs,int targets);
+ void reset(){*this=MelodyDirection();}
+private:
+ int frame=0,noteBirth=0,quiet=0,direction=0; // 1 is up, -1 is down, 0 is not known.
+ bool hasNote=false;
+ double note=0;
 };
 double targetCents(double m,int targets);
 double inTuneAmount(double cents);
@@ -40,6 +54,7 @@ private:
  std::vector<Vote> votes;
  std::vector<Ridge> found,last,next;
  std::vector<Trail> lastTrails,nextTrails;
+ MelodyDirection melody;
  void makeVotes(const float* field,const float* measured,int laneCount);
  void findRidges();
  void linkRidges(bool canBridge);

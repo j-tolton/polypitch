@@ -348,8 +348,9 @@ void PolyPitchAudioProcessor::refineFrames()
     }
     lastStats = polypitch::refineTrace(cleaned, analysisRate / hopSize, targets, nullptr, &candidates, &levels);
     guess = polypitch::guessKey(cleaned);
+    polypitch::MelodyDirection melody;
     for (size_t i = 0; i < cleaned.size(); ++i)
-        polypitch::tintRidges(cleaned[i], i > 0 ? &cleaned[i - 1] : nullptr, targets, referenceOffset.load());
+        polypitch::tintRidges(cleaned[i], i > 0 ? &cleaned[i - 1] : nullptr, melody.follow(cleaned[i], targets), referenceOffset.load());
     for (size_t i = 0; i < frames.size(); ++i)
         frames[i].alternative = std::move(cleaned[i]);
     showingClean = false;
@@ -365,8 +366,9 @@ void PolyPitchAudioProcessor::refineFrames()
 void PolyPitchAudioProcessor::retintShown()
 {
     // Call with the frame lock held.
+    polypitch::MelodyDirection melody;
     for (size_t i = 0; i < frames.size(); ++i)
-        polypitch::tintRidges(frames[i].ridges, i > 0 ? &frames[i - 1].ridges : nullptr, targets, referenceOffset.load());
+        polypitch::tintRidges(frames[i].ridges, i > 0 ? &frames[i - 1].ridges : nullptr, melody.follow(frames[i].ridges, targets), referenceOffset.load());
     if (! frames.empty())
         tracker.adoptTints(frames.back().ridges);
     generation.fetch_add(1);
@@ -525,11 +527,12 @@ void PolyPitchAudioProcessor::setCleanTrace(bool shouldBeClean)
     if (! refined.load() || showingClean == shouldBeClean)
         return;
     showingClean = shouldBeClean;
+    polypitch::MelodyDirection melody;
     for (size_t i = 0; i < frames.size(); ++i)
     {
         frames[i].ridges.swap(frames[i].alternative);
         // The targets may have changed while this version was out of sight.
-        polypitch::tintRidges(frames[i].ridges, i > 0 ? &frames[i - 1].ridges : nullptr, targets, referenceOffset.load());
+        polypitch::tintRidges(frames[i].ridges, i > 0 ? &frames[i - 1].ridges : nullptr, melody.follow(frames[i].ridges, targets), referenceOffset.load());
     }
     generation.fetch_add(1);
 }

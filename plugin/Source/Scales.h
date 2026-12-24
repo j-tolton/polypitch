@@ -1,5 +1,6 @@
 #pragma once
 
+#include "tracker.h"
 #include <array>
 #include <initializer_list>
 
@@ -13,6 +14,7 @@ namespace polypitch::scales
         bool isArpeggio;
         std::initializer_list<int> steps;
         int relativeMajor; // Decides whether a key is spelled with flats.
+        std::initializer_list<int> downOnly; // Used only coming down: going up, each is a semitone higher.
     };
 
     inline const std::array<Scale, 16>& all()
@@ -22,7 +24,7 @@ namespace polypitch::scales
             { "major",      "Major",            false, { 0, 2, 4, 5, 7, 9, 11 }, 0 },
             { "minor",      "Natural minor",    false, { 0, 2, 3, 5, 7, 8, 10 }, 3 },
             { "harmonic",   "Harmonic minor",   false, { 0, 2, 3, 5, 7, 8, 11 }, 3 },
-            { "melodic",    "Melodic minor",    false, { 0, 2, 3, 5, 7, 9, 11 }, 3 },
+            { "melodic",    "Melodic minor",    false, { 0, 2, 3, 5, 7, 8, 9, 10, 11 }, 3, { 8, 10 } },
             { "majpent",    "Major pentatonic", false, { 0, 2, 4, 7, 9 },        0 },
             { "minpent",    "Minor pentatonic", false, { 0, 3, 5, 7, 10 },       3 },
             { "blues",      "Blues",            false, { 0, 3, 5, 6, 7, 10 },    3 },
@@ -71,9 +73,11 @@ namespace polypitch::scales
     {
         if (scale.steps.size() == 0)
             return -1;
-        int mask = 0;
+        int mask = 0, downOnly = 0;
         for (int step : scale.steps)
             mask |= 1 << ((rootPc + step) % 12);
-        return mask;
+        for (int step : scale.downOnly)
+            downOnly |= 1 << ((rootPc + step) % 12);
+        return polypitch::targetsFor(mask, downOnly);
     }
 }
