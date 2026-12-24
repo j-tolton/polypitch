@@ -93,7 +93,7 @@ header{gap:6px;padding-inline:8px}.brand,.spacer{display:none}header>*{flex:none
 <label class="row"><span>Audio input</span><select id="input"><option value="">System default</option></select></label>
 <label class="row"><span>Time shown</span><input id="hist" type="range" min="2" max="60" value="10"><output id="histv">10 s</output></label>
 <h3>Controls</h3>
-<dl class="help"><dt>Drag</dt><dd>Scroll through time or pitch</dd><dt>Wheel</dt><dd>Scroll pitch · Shift: time</dd><dt>Ctrl+wheel</dt><dd>Zoom pitch · Alt+wheel: zoom time</dd><dt>Keys</dt><dd>Arrows scroll · + − zoom · End: back to live</dd><dt>Touch</dt><dd>One finger scrolls · pinch zooms pitch · tap reads a note</dd><dt>Listen</dt><dd>Starts the microphone. Stop, then Listen again, carries on the same trace; Clear starts afresh</dd><dt>Play</dt><dd>Plays back what was heard, from where you tap or from the start of the view · Space starts and stops it · the bar below shows the whole session, green where it was in tune</dd><dt>Follow</dt><dd>On whenever you start or clear. Dragging the pitch view turns it off until then; tap Follow to turn it back on</dd><dt>Instrument</dt><dd>Frames its range, shades the rest and ignores anything below its lowest note. Trumpet, baritone, clarinet and saxophones can name notes as written on their music, or at concert pitch</dd><dt>Tuner</dt><dd>The tuning fork button switches to the tuner, which always listens and keeps nothing. Switching to it clears the trace; back in the trace, press Listen to start again. Chromatic shows the nearest note on a sliding tape: bring it to the middle line. The stripes below are a strobe for the last few cents: each row is the note or one of its overtones, and it stands still, green, when that one is in tune. Drifting right is sharp, left is flat; Strings shows each string and ticks the ones in tune. Tap a string to tune only that one, or Edit to change a tuning. Strum reads every string at once: strum them all and let them ring for a second, then fine-tune any that are out on Strings</dd><dt class="appHelp">App</dt><dd class="appHelp">Add to Home Screen from your browser's menu to run it full screen like an app. It works offline once it has been opened online.</dd></dl>
+<dl class="help"><dt>Drag</dt><dd>Scroll through time or pitch</dd><dt>Wheel</dt><dd>Scroll pitch · Shift: time</dd><dt>Ctrl+wheel</dt><dd>Zoom pitch · Alt+wheel: zoom time</dd><dt>Keys</dt><dd>Arrows scroll · + − zoom · End: back to live</dd><dt>Touch</dt><dd>One finger scrolls · pinch zooms pitch · tap reads a note</dd><dt>Listen</dt><dd>Starts the microphone. Stop, then Listen again, carries on the same trace; Clear starts afresh</dd><dt>Play</dt><dd>Plays back what was heard, from where you tap or from the start of the view · Space starts and stops it · the bar below shows the whole session, green where it was in tune</dd><dt>Follow</dt><dd>On whenever you start or clear. Dragging the pitch view turns it off until then; tap Follow to turn it back on</dd><dt>Instrument</dt><dd>Frames its range, shades the rest and ignores anything below its lowest note. Trumpet, baritone, clarinet and saxophones can name notes as written on their music, or at concert pitch</dd><dt>Melodic minor</dt><dd>The raised 6th and 7th turn green going up, the natural ones coming down. After a pause or a leap, either counts</dd><dt>Tuner</dt><dd>The tuning fork button switches to the tuner, which always listens and keeps nothing. Switching to it clears the trace; back in the trace, press Listen to start again. Chromatic shows the nearest note on a sliding tape: bring it to the middle line. The stripes below are a strobe for the last few cents: each row is the note or one of its overtones, and it stands still, green, when that one is in tune. Drifting right is sharp, left is flat; Strings shows each string and ticks the ones in tune. Tap a string to tune only that one, or Edit to change a tuning. Strum reads every string at once: strum them all and let them ring for a second, then fine-tune any that are out on Strings</dd><dt class="appHelp">App</dt><dd class="appHelp">Add to Home Screen from your browser's menu to run it full screen like an app. It works offline once it has been opened online.</dd></dl>
 <h3>Advanced</h3>
 <label class="row"><span>Show faint evidence</span><input id="view" type="checkbox"></label>
 <label class="row"><span>Show diagnostics</span><input id="diag" type="checkbox"></label>
@@ -130,7 +130,8 @@ const SCALES=[
  {id:'major',label:'Major',group:'scale',steps:[0,2,4,5,7,9,11],rel:0},
  {id:'minor',label:'Natural minor',group:'scale',steps:[0,2,3,5,7,8,10],rel:3},
  {id:'harmonic',label:'Harmonic minor',group:'scale',steps:[0,2,3,5,7,8,11],rel:3},
- {id:'melodic',label:'Melodic minor',group:'scale',steps:[0,2,3,5,7,9,11],rel:3},
+ // Raised 6th and 7th going up, natural ones coming down. The core follows the direction.
+ {id:'melodic',label:'Melodic minor',group:'scale',steps:[0,2,3,5,7,8,9,10,11],downOnly:[8,10],rel:3},
  {id:'majpent',label:'Major pentatonic',group:'scale',steps:[0,2,4,7,9],rel:0},
  {id:'minpent',label:'Minor pentatonic',group:'scale',steps:[0,3,5,7,10],rel:3},
  {id:'blues',label:'Blues',group:'scale',steps:[0,3,5,6,7,10],rel:3},
@@ -238,12 +239,13 @@ function trackFrame(canBridge){
 }
 function retintFrames(){
  // Old notes are judged against the new targets too, and the next frame continues from them.
- const put=(h,q,r)=>{h[q]=r.centre;h[q+1]=r.age;h[q+2]=r.from;h[q+3]=r.tint;h[q+4]=r.inTune?1:0};
+ const put=(h,q,r)=>{h[q]=r.centre;h[q+1]=r.age;h[q+2]=r.from;h[q+3]=r.tint;h[q+4]=r.inTune?1:0;h[q+5]=r.core};
  for(let i=0;i<frames.length;i++){
   const prev=i?frames[i-1].ridges:[],cur=frames[i].ridges,p=M._pp_retint_records(prev.length+cur.length)>>3;
-  let h=M.HEAPF64;prev.forEach((r,k)=>put(h,p+k*5,r));cur.forEach((r,k)=>put(h,p+(prev.length+k)*5,r));
+  if(!i||frames[i].t-frames[i-1].t>=1000*HOP/ac.sampleRate*2.25)M._pp_retint_start();
+  let h=M.HEAPF64;prev.forEach((r,k)=>put(h,p+k*6,r));cur.forEach((r,k)=>put(h,p+(prev.length+k)*6,r));
   M._pp_retint(prev.length,cur.length,targetBits);h=M.HEAPF64;
-  cur.forEach((r,k)=>{const q=p+(prev.length+k)*5;r.tint=h[q+3];r.inTune=h[q+4]!==0});
+  cur.forEach((r,k)=>{const q=p+(prev.length+k)*6;r.tint=h[q+3];r.inTune=h[q+4]!==0});
   if(i===frames.length-1)M._pp_adopt_tints(prev.length,cur.length);
  }
 }
@@ -726,7 +728,9 @@ function setKey(root,id){
  names=sc.steps&&[1,3,5,8,10].includes((root+sc.rel)%12)?FLATS:SHARPS;
  // The key is chosen as written; the notes that count are where it sounds.
  soundRoot=((root-transpose)%12+12)%12;
- targetPcs=sc.steps?new Set(sc.steps.map(x=>(soundRoot+x)%12)):null;targetBits=sc.steps?sc.steps.reduce((bits,x)=>bits|1<<((soundRoot+x)%12),0):-1;
+ targetPcs=sc.steps?new Set(sc.steps.map(x=>(soundRoot+x)%12)):null;const bitsOf=steps=>steps.reduce((bits,x)=>bits|1<<((soundRoot+x)%12),0);
+ // Notes used only coming down go in the next 12 bits: see targetsFor in the core.
+ targetBits=sc.steps?bitsOf(sc.steps)|bitsOf(sc.downOnly||[])<<12:-1;
  const rootName=names[root];
  keyLabel.textContent=!sc.steps?'All notes':sc.group==='arp'?`${rootName} ${sc.label.toLowerCase()} arpeggio`:`${rootName} ${sc.label.toLowerCase()}`;
  keyBtn.classList.toggle('active',!!sc.steps);

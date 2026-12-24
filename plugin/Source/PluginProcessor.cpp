@@ -303,11 +303,12 @@ void PolyPitchAudioProcessor::setCleanTrace(bool shouldBeClean)
     if (! refined.load() || showingClean == shouldBeClean)
         return;
     showingClean = shouldBeClean;
+    polypitch::MelodyDirection melody;
     for (size_t i = 0; i < frames.size(); ++i)
     {
         frames[i].ridges.swap(frames[i].alternative);
         // The targets may have changed while this version was out of sight.
-        polypitch::tintRidges(frames[i].ridges, i > 0 ? &frames[i - 1].ridges : nullptr, targets);
+        polypitch::tintRidges(frames[i].ridges, i > 0 ? &frames[i - 1].ridges : nullptr, melody.follow(frames[i].ridges, targets));
     }
     generation.fetch_add(1);
 }
@@ -459,8 +460,9 @@ void PolyPitchAudioProcessor::setTargets(int mask)
         return;
     targets = mask;
     // Old notes are judged against the new targets too.
+    polypitch::MelodyDirection melody;
     for (size_t i = 0; i < frames.size(); ++i)
-        polypitch::tintRidges(frames[i].ridges, i > 0 ? &frames[i - 1].ridges : nullptr, targets);
+        polypitch::tintRidges(frames[i].ridges, i > 0 ? &frames[i - 1].ridges : nullptr, melody.follow(frames[i].ridges, targets));
     if (! frames.empty())
         tracker.adoptTints(frames.back().ridges);
     generation.fetch_add(1);
