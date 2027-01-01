@@ -93,7 +93,7 @@ header{gap:6px;padding-inline:8px}.brand,.spacer{display:none}header>*{flex:none
 <label class="row"><span>Audio input</span><select id="input"><option value="">System default</option></select></label>
 <label class="row"><span>Time shown</span><input id="hist" type="range" min="2" max="60" value="10"><output id="histv">10 s</output></label>
 <h3>Controls</h3>
-<dl class="help"><dt>Drag</dt><dd>Scroll through time or pitch</dd><dt>Wheel</dt><dd>Scroll pitch · Shift: time</dd><dt>Ctrl+wheel</dt><dd>Zoom pitch · Alt+wheel: zoom time</dd><dt>Keys</dt><dd>Arrows scroll · + − zoom · End: back to live</dd><dt>Touch</dt><dd>One finger scrolls · pinch zooms pitch · tap reads a note</dd><dt>Listen</dt><dd>Starts the microphone. Stop, then Listen again, carries on the same trace; Clear starts afresh</dd><dt>Play</dt><dd>Plays back what was heard, from where you tap or from the start of the view · Space starts and stops it · the bar below shows the whole session, green where it was in tune</dd><dt>Follow</dt><dd>On whenever you start or clear. Dragging the pitch view turns it off until then; tap Follow to turn it back on</dd><dt>Instrument</dt><dd>Frames its range, shades the rest and ignores anything below its lowest note. Trumpet, baritone, clarinet and saxophones can name notes as written on their music, or at concert pitch</dd><dt>Melodic minor</dt><dd>The raised 6th and 7th turn green going up, the natural ones coming down. After a pause or a leap, either counts</dd><dt>Tuner</dt><dd>The tuning fork button switches to the tuner, which always listens and keeps nothing. Switching to it clears the trace; back in the trace, press Listen to start again. Chromatic shows the nearest note on a sliding tape: bring it to the middle line. The stripes below are a strobe for the last few cents: each row is the note or one of its overtones, and it stands still, green, when that one is in tune. Drifting right is sharp, left is flat; Strings shows each string and ticks the ones in tune. Tap a string to tune only that one, or Edit to change a tuning. Strum reads every string at once: strum them all and let them ring for a second, then fine-tune any that are out on Strings</dd><dt class="appHelp">App</dt><dd class="appHelp">Add to Home Screen from your browser's menu to run it full screen like an app. It works offline once it has been opened online.</dd></dl>
+<dl class="help"><dt>Drag</dt><dd>Scroll through time or pitch</dd><dt>Wheel</dt><dd>Scroll pitch · Shift: time</dd><dt>Ctrl+wheel</dt><dd>Zoom pitch · Alt+wheel: zoom time</dd><dt>Keys</dt><dd>Arrows scroll · + − zoom · End: back to live</dd><dt>Touch</dt><dd>One finger scrolls · pinch zooms pitch · tap reads a note</dd><dt>Listen</dt><dd>Starts the microphone. Stop, then Listen again, carries on the same trace; Clear starts afresh</dd><dt>Play</dt><dd>Plays back what was heard, from where you tap or from the start of the view · Space starts and stops it · the bar below shows the whole session, green where it was in tune</dd><dt>Follow</dt><dd>On whenever you start or clear. Dragging the pitch view turns it off until then; tap Follow to turn it back on</dd><dt>Instrument</dt><dd>Frames its range, shades the rest and ignores anything below its lowest note. Trumpet, baritone, clarinet and saxophones can name notes as written on their music, or at concert pitch</dd><dt>Melodic minor</dt><dd>The raised 6th and 7th turn green going up, the natural ones coming down. After a pause or a leap, either counts</dd><dt>Tuner</dt><dd>The tuning fork button switches to the tuner, which always listens and keeps nothing. Switching to it clears the trace; back in the trace, press Listen to start again. Chromatic shows the nearest note on a sliding tape: bring it to the middle line. The stripes below are a strobe for the last few cents: each row is the note or one of its overtones, and it stands still, green, when that one is in tune. Drifting right is sharp, left is flat; Strings shows each string and ticks the ones in tune. Tap a string to tune only that one, or Edit to change a tuning. Strum reads every string at once: strum them all and let them ring for a second, then fine-tune any that are out on Strings. Low string listens for one string only, the lowest unless you tap another, and works from its overtones, so a phone can hear a bass, cello or guitar string that the other modes miss</dd><dt class="appHelp">App</dt><dd class="appHelp">Add to Home Screen from your browser's menu to run it full screen like an app. It works offline once it has been opened online.</dd></dl>
 <h3>Advanced</h3>
 <label class="row"><span>Show faint evidence</span><input id="view" type="checkbox"></label>
 <label class="row"><span>Show diagnostics</span><input id="diag" type="checkbox"></label>
@@ -102,7 +102,7 @@ header{gap:6px;padding-inline:8px}.brand,.spacer{display:none}header>*{flex:none
 </div></header>
 <div id="stage"><canvas id="plot"></canvas><div id="debugBox" class="float"></div>
 <div id="tuner" hidden>
-<div class="tTop"><div class="seg"><button data-mode="chromatic" aria-pressed="true">Chromatic</button><button data-mode="strings" aria-pressed="false">Strings</button><button data-mode="strum" aria-pressed="false">Strum</button></div>
+<div class="tTop"><div class="seg"><button data-mode="chromatic" aria-pressed="true">Chromatic</button><button data-mode="strings" aria-pressed="false">Strings</button><button data-mode="strum" aria-pressed="false">Strum</button><button data-mode="low" aria-pressed="false">Low string</button></div>
 <div class="refStep"><button id="refDown" aria-label="Lower the reference">−</button><span id="refLabel">A = 440</span><button id="refUp" aria-label="Raise the reference">+</button></div></div>
 <div id="tStrings" hidden><div class="tuningRow"><select id="tuningSel" aria-label="Tuning"></select><button id="editStrings" aria-pressed="false">Edit</button></div><div id="stringRow"></div><div id="strumRow"></div></div>
 <div class="tMain" id="tMain"><span id="tNote">—</span><span id="tOct"></span></div>
@@ -118,7 +118,7 @@ header{gap:6px;padding-inline:8px}.brand,.spacer{display:none}header>*{flex:none
 <div class="stepper zoomOnly"><span>Time</span><button id="timeOut" aria-label="Show more time">−</button><button id="timeIn" aria-label="Show less time">+</button></div><div class="sep zoomOnly"></div>
 <button id="fit">Fit</button><button id="follow" aria-pressed="true">Follow</button><button id="fsBtn" aria-label="Full screen" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z"/></svg></button>
 </div></div><canvas id="overview" hidden aria-label="The whole session: tap or drag to move through it"></canvas></div>
-<script src="polypitch.js"></script><script src="strum.js"></script><script>
+<script src="polypitch.js"></script><script src="strum.js"></script><script src="lowstring.js"></script><script>
 (async()=>{'use strict';
 const $=s=>document.querySelector(s),debugBox=$('#debugBox'),debugExport=$('#debugExport'),pcmExport=$('#pcmExport'),cv=$('#plot'),ctx=cv.getContext('2d'),stage=$('#stage'),start=$('#start'),playBtn=$('#play'),hist=$('#hist'),histv=$('#histv'),view=$('#view'),follow=$('#follow'),input=$('#input'),openBtn=$('#openRecording'),recFile=$('#recFile'),status=$('#status'),readout=$('#readout'),hint=$('#hint'),keyBtn=$('#keyBtn'),keyLabel=$('#keyLabel'),keyPanel=$('#keyPanel'),settingsBtn=$('#settingsBtn'),settingsPanel=$('#settingsPanel'),diag=$('#diag');
 let M;try{M=await createPolyPitch();if(typeof M._pp_lane_count!=='function'||typeof M._pp_lane_midi!=='function'||typeof M._pp_lane_evidence!=='function'||typeof M._pp_lane_pitch!=='function'||typeof M._pp_input_rms!=='function'||typeof M._pp_debug_top_hz!=='function'||typeof M._pp_track!=='function')throw new Error('WASM/UI mismatch');status.textContent='';start.disabled=false}catch(e){console.error(e);status.textContent='Could not load the audio engine';return}
@@ -213,6 +213,7 @@ function push(msg){if(!running)return;
  workletBlocks++;
  if(tunerOpen&&tunerMode==='strum'){strumFeed(a);return}
  if(tunerOpen)strobeFeed(a);
+ if(tunerOpen&&tunerMode==='low'){lowFeed(a);return}
  // The tuner only listens: nothing it hears is kept.
  if(!tunerOpen){keepAudio(a,workletFrame);pcmTotal+=a.length}
  for(const v of a){ring[write]=v;write=(write+1)%FFT;filled=Math.min(FFT,filled+1);samplesSinceAnalysis++}
@@ -718,7 +719,7 @@ function loadSettings(){
  if(v.rootPc>=0&&v.rootPc<12)rootPc=v.rootPc;if(SCALES.some(x=>x.id===v.scaleId))scaleId=v.scaleId;
  if(v.hist>=+hist.min&&v.hist<=+hist.max){hist.value=v.hist;histv.textContent=`${v.hist} s`}
  if(v.written===false)writtenWanted=false;const ins=INSTRUMENTS.find(x=>x.id===v.instrument);if(ins)setInstrument(ins,false);
- if(v.tunerMode==='strings'||v.tunerMode==='strum')tunerMode=v.tunerMode;if(v.refHz>=415&&v.refHz<=466)refHz=v.refHz;
+ if(['strings','strum','low'].includes(v.tunerMode))tunerMode=v.tunerMode;if(v.refHz>=415&&v.refHz<=466)refHz=v.refHz;
  if(Array.isArray(v.custom)&&v.custom.length&&v.custom.length<=12&&v.custom.every(x=>x>=24&&x<=96))customTuning=v.custom;
  if(typeof v.tuning==='string'&&tuningFromKey(v.tuning))tuningKey=v.tuning;
  view.checked=!!v.view;diag.checked=!!v.diag;$('#debugBox').classList.toggle('on',diag.checked);
@@ -858,11 +859,11 @@ function buildTuningSel(){
 }
 function buildStrings(){
  buildTuningSel();tuned.clear();tActive=-1;lockedString=-1;tHeldString=-1;
- const notes=currentTuning().notes;stringRow.replaceChildren();
+ const notes=currentTuning().notes;lowString=notes.indexOf(Math.min(...notes));lowAim();stringRow.replaceChildren();
  notes.forEach((n,i)=>{
   const box=document.createElement('div'),b=document.createElement('button'),up=document.createElement('button'),down=document.createElement('button');box.className='str';b.className='sbtn';
   b.innerHTML=`${noteName(n)}<small>${Math.floor(n/12)-1}</small>`;b.setAttribute('aria-pressed','false');b.setAttribute('aria-label',`String ${i+1}, ${noteName(n)}${Math.floor(n/12)-1}`);
-  b.onclick=()=>{lockedString=lockedString===i?-1:i;renderStrings()};
+  b.onclick=()=>{if(tunerMode==='low'){lowString=i;tSmooth=null;lowSound=false;lowAim();showTuner(null)}else lockedString=lockedString===i?-1:i;renderStrings()};
   up.className=down.className='nudge';up.textContent='▲';down.textContent='▼';up.hidden=down.hidden=!editing;up.setAttribute('aria-label','Up a semitone');down.setAttribute('aria-label','Down a semitone');
   up.onclick=()=>nudge(i,1);down.onclick=()=>nudge(i,-1);
   box.append(up,b,down);stringRow.append(box);
@@ -876,14 +877,14 @@ function nudge(i,d){
 function noteName(n){return SHARPS[(n%12+12)%12]}
 function renderStrings(){
  const bs=stringRow.querySelectorAll('.str>.sbtn');
- bs.forEach((b,i)=>{b.classList.toggle('tuned',tuned.has(i));b.classList.toggle('active',tActive===i);b.setAttribute('aria-pressed',lockedString===i)});
+ bs.forEach((b,i)=>{b.classList.toggle('tuned',tuned.has(i));b.classList.toggle('active',tActive===i);b.setAttribute('aria-pressed',(tunerMode==='low'?lowString:lockedString)===i)});
 }
 function refShift(){return 12*Math.log2(refHz/440)}
-function setRef(hz){refHz=Math.max(415,Math.min(466,hz));$('#refLabel').textContent=`A = ${refHz}`;tuned.clear();renderStrings();saveSettings()}
+function setRef(hz){refHz=Math.max(415,Math.min(466,hz));$('#refLabel').textContent=`A = ${refHz}`;tuned.clear();renderStrings();lowAim();saveSettings()}
 $('#refDown').onclick=()=>setRef(refHz-1);$('#refUp').onclick=()=>setRef(refHz+1);
 function setTunerMode(m){
  tunerMode=m;for(const b of tunerEl.querySelectorAll('.seg button'))b.setAttribute('aria-pressed',b.dataset.mode===m);
- $('#tStrings').hidden=m==='chromatic';tunerEl.classList.toggle('strings',m==='strings');tunerEl.classList.toggle('strum',m==='strum');tSmooth=null;strumReset();showTuner(null);saveSettings();
+ $('#tStrings').hidden=m==='chromatic';tunerEl.classList.toggle('strings',m==='strings'||m==='low');tunerEl.classList.toggle('strum',m==='strum');tSmooth=null;strumReset();lowListener=null;lowSound=false;if(m==='low')strobeRows(LOW_STROBE_K,1e-4);else strobeRows([1,2,3,4],0);lowAim();showTuner(null);renderStrings();saveSettings();
 }
 for(const b of tunerEl.querySelectorAll('.seg button'))b.onclick=()=>setTunerMode(b.dataset.mode);
 tuningSel.onchange=()=>{tuningKey=tuningSel.value;buildStrings();saveSettings()};
@@ -894,7 +895,7 @@ const tRetry=$('#tRetry');
 async function openTuner(on){
  if(on===tunerOpen)return;
  stopReplay();closePanels();
- tunerOpen=on;tunerLastT=null;strumReset();tunerEl.hidden=!on;tunerBtn.setAttribute('aria-pressed',on);overviewEl.style.visibility=on?'hidden':'';
+ tunerOpen=on;tunerLastT=null;strumReset();lowListener=null;lowSound=false;tunerEl.hidden=!on;tunerBtn.setAttribute('aria-pressed',on);overviewEl.style.visibility=on?'hidden':'';
  document.body.classList.toggle('tuning',on);tSmooth=null;tRetry.hidden=true;
  if(running)await stopIt();clearTrace();
  if(on)await tunerListen();else{status.textContent='';resize();draw(true)}
@@ -931,11 +932,34 @@ function tunerFeed(rs,now){
  else tSmooth.m+=(m-tSmooth.m)*(1-Math.exp(-dt/SMOOTH_MS));
  tLastMs=ms;showTuner(tSmooth,ms);
 }
+// ---------- Low string ----------
+// One low string, heard through its overtones: see lowstring.js. It starts on the lowest string of the
+// tuning, and tapping another listens for that one instead.
+const LOW_STROBE_K=[2,3,4,5];
+let lowListener=null,lowString=0,lowSound=false;
+function lowAim(){if(tunerMode==='low'){const n=currentTuning().notes[lowString];tapeTarget=n;strobeAim(n)}}
+function lowFeed(a){
+ const sr=ac.sampleRate;if(!lowListener||lowListener.sr!==sr){lowListener=PolyLow.listener(sr);lowListener.sr=sr}
+ const target=currentTuning().notes[lowString],r=lowListener.feed(a,440*2**((target+refShift()-69)/12));
+ if(!r)return;
+ const ms=performance.now();
+ if(r.lost){if(lowSound!==r.sound){lowSound=r.sound;if(!tSmooth)showTuner(null)}return}
+ const m=69+12*Math.log2(r.hz/440)-refShift();
+ // Its readings are steady already, so they only need a little smoothing for the eye.
+ if(!tSmooth||Math.abs(m-tSmooth.m)>.3)tSmooth={m,string:lowString};else tSmooth.m+=(m-tSmooth.m)*.6;
+ tLastMs=ms;showTuner(tSmooth,ms);
+}
+function lowHint(){
+ if(!running)return micError||'Starting the microphone…';
+ const n=currentTuning().notes[lowString],s=noteName(n)+(Math.floor(n/12)-1);
+ return lowSound?`Not hearing ${s} in that. Play just that string, with the phone close to it`:`Play the ${s} string and let it ring`;
+}
 function tunerIdle(ms){if(tSmooth&&ms-tLastMs>LOST_MS){tSmooth=null;showTuner(null)}}
 function showTuner(t,ms){
  if(!t){
   tMain.className='tMain idle';tInfo.textContent='';tapeLive=false;
   if(tunerMode==='strum'){tHint.textContent=strumHint();return}
+  if(tunerMode==='low'){const n=currentTuning().notes[lowString];tNote.textContent=noteName(n);tOct.textContent=Math.floor(n/12)-1;tActive=-1;tHint.textContent=lowHint();renderStrings();return}
   if(tunerMode==='strings'){tNote.textContent='—';tOct.textContent='';tActive=-1;renderStrings()}else{tNote.textContent='—';tOct.textContent=''}
   tHint.textContent=!running?(micError||'Starting the microphone…'):tunerMode==='strings'?(tuned.size&&tuned.size>=currentTuning().notes.length?'All in tune':'Play one string at a time'):'Play a note';
   return;
@@ -1020,8 +1044,12 @@ function drawTape(dt){
 // The strobe: each row is the note or one of its overtones, mixed down against where it should be. The
 // stripes stand still when it's exactly there and drift right when sharp, left when flat, faster the
 // further out; the overtones drift faster than the note, so they show the last cent or two.
-const STROBE_K=[1,2,3,4],STROBE_TAU=.012,STROBE_P=44;
+// Low string shows overtones only, as the note itself is often too low for the microphone.
+let STROBE_K=[1,2,3,4];const STROBE_TAU=.012,STROBE_P=44;
 let sbHz=0,sbTarget=null,sbRef=0,sbSr=0,sbA=0,sbRows=STROBE_K.map(()=>({c:1,s:0,cd:1,sd:0,r1:0,i1:0,r2:0,i2:0,ph:null,rate:0,amp:0,rateOk:false})),sbPatterns=null,sbFade=0;
+// A wound string's overtones run a little sharp, so its rows allow for a typical amount.
+let strobeStretch=0;
+function strobeRows(ks,stretch){STROBE_K=ks;strobeStretch=stretch;sbHz=0}
 function strobeAim(target){
  if(target===sbTarget&&refHz===sbRef)return;sbTarget=target;sbRef=refHz;sbHz=0;
 }
@@ -1030,7 +1058,7 @@ function strobeFeed(a){
  const sr=ac.sampleRate;
  if(!sbHz||sbSr!==sr){
   sbSr=sr;sbHz=refHz*2**((sbTarget-69)/12);sbA=1-Math.exp(-1/(STROBE_TAU*sr));
-  for(let j=0;j<STROBE_K.length;j++){const o=sbRows[j],w=2*Math.PI*STROBE_K[j]*sbHz/sr;Object.assign(o,{c:1,s:0,cd:Math.cos(w),sd:Math.sin(w),r1:0,i1:0,r2:0,i2:0,ph:null,rate:0,amp:0,rateOk:false})}
+  for(let j=0;j<STROBE_K.length;j++){const o=sbRows[j],k=STROBE_K[j],w=2*Math.PI*k*sbHz*Math.sqrt(1+strobeStretch*(k*k-1))/sr;Object.assign(o,{c:1,s:0,cd:Math.cos(w),sd:Math.sin(w),r1:0,i1:0,r2:0,i2:0,ph:null,rate:0,amp:0,rateOk:false})}
  }
  const A=sbA;
  for(let j=0;j<sbRows.length;j++){

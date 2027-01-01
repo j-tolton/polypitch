@@ -17,6 +17,7 @@ It comes in two forms that share one analysis engine:
   - **Chromatic:** the nearest note on a sliding tape, with a strobe underneath for the last few cents.
   - **Strings:** each string of the chosen tuning, ticked once it's in tune.
   - **Strum:** reads every string from a single strum.
+  - **Low string:** listens for one low string only and works from its overtones, for phones that can't hear a bass, cello or guitar's lowest notes.
 
   The reference pitch (A = 440) can be moved up or down.
 
@@ -30,6 +31,7 @@ The full controls are listed under Settings in the app.
 | `polypitch.js`, `polypitch.wasm` | The analysis engine, built from `dsp/` |
 | `audio-worklet.js` | Passes microphone audio to the page |
 | `strum.js` | Reads a strummed chord; also used by the strum tests |
+| `lowstring.js` | Finds one low string from its overtones; tested by `node tests/lowstring_test.js` |
 | `sw.js`, `manifest.webmanifest`, `icon-*.png` | Let it install as an app and work offline |
 | `.well-known/assetlinks.json` | Tells Chrome the Android app is allowed to show the site full screen |
 
